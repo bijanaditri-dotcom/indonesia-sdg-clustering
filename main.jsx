@@ -338,13 +338,13 @@ function About({ data }) {
     ["Hopkins", fmt(data.hopkins, 3)],
   ];
   const members = [
-    "Afqi Shari'Ati Zia",
-    "Farah Amalia Diena",
-    "Syahid Fattahul Ihsan",
-    "Nazmi Nurul Afiyah",
-    "Gania Zarakova Vijkonavo",
-    "Algafuri Decembra Nawa",
-    "Bijan Ramadhan Aditri",
+    ["Afqi Shari'Ati Zia", "140610240063"],
+    ["Farah Amalia Diena", "140610240075"],
+    ["Syahid Fattahul Ihsan", "140610240076"],
+    ["Nazmi Nurul Afiyah", "140610240078"],
+    ["Gania Zarakova Vijkonavo", "140610240083"],
+    ["Algafuri Decembra Nawa", "140610240087"],
+    ["Bijan Ramadhan Aditri", "140610240093"],
   ];
   return (
     <>
@@ -419,10 +419,13 @@ function About({ data }) {
                 <p>Sinta Septi Pangastuti, S.Si., M.Stat.</p>
               </div>
               <div>
-                <h3>Anggota kelompok</h3>
+                <h3>Anggota kelompok dan NPM</h3>
                 <ul>
-                  {members.map((member) => (
-                    <li key={member}>{member}</li>
+                  {members.map(([name, npm]) => (
+                    <li key={npm}>
+                      <span>{name}</span>
+                      <span className="npm">{npm}</span>
+                    </li>
                   ))}
                 </ul>
               </div>

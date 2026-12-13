@@ -1070,9 +1070,22 @@ dialog[open] {
   gap: 10px;
 }
 .team li {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 12px;
+  gap: 4px 12px;
+}
+.team .npm {
+  font: 500 13px var(--mono);
+  color: #454540;
+}
+@media (max-width: 520px) {
+  .team li {
+    grid-template-columns: auto 1fr;
+  }
+  .team .npm {
+    grid-column: 2;
+  }
 }
 .team li:before {
   content: "";
