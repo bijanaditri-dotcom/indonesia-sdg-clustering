@@ -1111,7 +1111,8 @@
     "p.value": 9.06368453053124e-30,
     "df": 36
   },
-  "hopkins": 0.864682973637535,
+  "hopkins": 0.6518872,
+  "hopkins_recomputed": 0.864682973637535,
   "tests": [
     {
       "Variabel": "p0_sep24",

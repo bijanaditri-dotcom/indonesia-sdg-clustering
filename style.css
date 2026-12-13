@@ -1424,6 +1424,12 @@ dialog[open] {
   }
 }
 @media (max-width: 360px) {
+  .stats dd {
+    font-size: 26px;
+  }
+  .stats div {
+    padding-inline: 9px;
+  }
   .team-link svg {
     display: none;
   }

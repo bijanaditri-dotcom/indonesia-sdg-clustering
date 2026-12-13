@@ -70,7 +70,9 @@ Aturan di bawah Q1 − 1,5 × IQR atau di atas Q3 + 1,5 × IQR menandai 16 nilai
 
 ### Reduksi dimensi
 
-Setiap kolom dikurangi reratanya lalu dibagi simpangan baku sampel agar satuan rupiah tidak mendominasi. KMO 0,645 menunjukkan kecukupan sedang dengan MSA garis kemiskinan sekitar 0,51. Uji Bartlett menghasilkan χ²(36) = 228,102 dengan p sekitar 9,06 × 10⁻³⁰. Matriks korelasi berbeda dari matriks identitas. Statistik Hopkins 0,865 dari factoextra dengan 37 titik mendukung eksplorasi kelompok. Implementasi Hopkins dapat berbeda antarversi.
+Setiap kolom dikurangi reratanya lalu dibagi simpangan baku sampel agar satuan rupiah tidak mendominasi. KMO 0,645 menunjukkan kecukupan sedang dengan MSA garis kemiskinan sekitar 0,51. Uji Bartlett menghasilkan χ²(36) = 228,102 dengan p sekitar 9,06 × 10⁻³⁰. Matriks korelasi berbeda dari matriks identitas.
+
+Dashboard menampilkan statistik Hopkins **0,6518872** sesuai nilai acuan tim peneliti (`hopkins`). Penghitungan ulang dengan factoextra 2.2.0 dan 37 titik menghasilkan 0,864683 (`hopkins_recomputed`). Penyebab selisih ini belum terkonfirmasi. Statistik ini digunakan untuk eksplorasi kecenderungan pengelompokan. Pembentukan klaster menggunakan skor PCA.
 
 PCA menggunakan prcomp atas data yang sudah distandardisasi. Kriteria Kaiser mempertahankan dua eigenvalue di atas satu, yaitu 4,482 dan 1,852. PC1 menjelaskan 49,80% variasi dan PC2 menjelaskan 20,58%. Sekitar 29,62% variasi tersisa di luar ruang pengelompokan.
 

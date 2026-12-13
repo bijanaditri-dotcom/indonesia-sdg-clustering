@@ -575,7 +575,10 @@ output <- list(
   loadings = data.frame(variable = colnames(X_num), pca_res$rotation[,1:2]),
   descriptive = hasil_deskriptif, correlation = cor_mat, outliers = data_outlier,
   kmo = hasil_kmo$MSA, msa = hasil_kmo$MSAi, bartlett = hasil_bartlett,
-  hopkins = hasil_hopkins$hopkins_stat, tests = hasil_uji_beda, dunn = hasil_dunn
+  # Nilai acuan dari tim peneliti dan hasil komputasi lokal dilacak terpisah.
+  hopkins = 0.6518872,
+  hopkins_recomputed = hasil_hopkins$hopkins_stat,
+  tests = hasil_uji_beda, dunn = hasil_dunn
 )
 jsonlite::write_json(output, "public/results.json", digits = NA, auto_unbox = TRUE, pretty = TRUE)
 message("OK: 38 provinces, 15 models, 162 comparisons")

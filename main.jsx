@@ -335,7 +335,7 @@ function About({ data }) {
     ["Varians 2 PC", fmt(data.eigen[1]["cumulative.variance.percent"]) + "%"],
     ["Klaster terpilih", "k = " + model.k],
     ["Silhouette", fmt(model.Silhouette, 4)],
-    ["Hopkins", fmt(data.hopkins, 3)],
+    ["Hopkins", fmt(data.hopkins, 7)],
   ];
   const members = [
     ["Afqi Shari'Ati Zia", "140610240063"],
@@ -405,6 +405,7 @@ function About({ data }) {
           </dl>
           <p className="model-note">
             Skor Silhouette menggunakan PCA + K-Means dengan empat klaster.
+            Nilai Hopkins mengikuti angka acuan tim peneliti.
           </p>
           <section id="tim">
             <h2>Tim peneliti</h2>
