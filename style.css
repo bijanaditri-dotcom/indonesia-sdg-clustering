@@ -1206,8 +1206,7 @@ dialog[open] {
   gap: 10px 18px;
   grid-template-columns: auto auto;
 }
-.cover-actions a,
-.cover-actions button {
+.cover-actions a {
   border: var(--line);
   border-radius: 7px;
   height: 54px;
@@ -1227,12 +1226,11 @@ dialog[open] {
   transform: translate(3px, 3px);
   box-shadow: 1px 1px;
 }
-.cover-actions button:disabled {
-  background: #efeee8;
-  color: #65645f;
-  border: 2px solid #878780;
-  cursor: not-allowed;
-  transform: none;
+.cover-actions .report-link {
+  background: white;
+}
+.cover-actions .report-link:hover {
+  background: #e6dfff;
 }
 .cover-actions small {
   grid-column: 2;
@@ -1391,8 +1389,7 @@ dialog[open] {
     width: 100%;
     grid-template-columns: 1.15fr 1fr;
   }
-  .cover-actions a,
-  .cover-actions button {
+  .cover-actions a {
     padding: 0 3px;
     gap: 5px;
     font-size: clamp(12px, 3.3vw, 15px);
@@ -1422,6 +1419,45 @@ dialog[open] {
   #tim {
     margin: 40px 0;
   }
+}
+.descriptive {
+  margin-bottom: 32px;
+}
+.descriptive tbody tr:hover {
+  background: #fff7d9;
+}
+.descriptive tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  box-shadow: 1px 0 #deded8;
+}
+.descriptive tbody tr {
+  background-color: white;
+}
+.descriptive td:first-child {
+  background-color: inherit;
+}
+.indicator-name {
+  display: block;
+  width: clamp(108px, 17vw, 235px);
+  white-space: normal;
+  line-height: 1.5;
+}
+.median-track {
+  position: relative;
+  display: block;
+  height: 10px;
+  background: #b4a1f6;
+  border-radius: 3px;
+}
+.median-track i {
+  position: absolute;
+  top: -4px;
+  height: 18px;
+  width: 4px;
+  transform: translateX(-50%);
+  background: var(--ink);
 }
 @media (max-width: 360px) {
   .stats dd {

@@ -8,7 +8,7 @@ Provinsi mana yang mirip dalam hal partisipasi kerja, kemiskinan, pendidikan, da
 
 ## Cara membaca dashboard
 
-Buka [halaman pengantar](https://bijanaditri-dotcom.github.io/indonesia-sdg-clustering/) untuk melihat ringkasan penelitian dan identitas tim. Pilih **Open Dashboard** untuk masuk ke peta. **Open Report** akan aktif setelah laporan tersedia.
+Buka [halaman pengantar](https://bijanaditri-dotcom.github.io/indonesia-sdg-clustering/) untuk melihat ringkasan penelitian dan identitas tim. Pilih **Open Dashboard** untuk masuk ke peta atau **Open Report** untuk membaca [draf laporan di Google Docs](https://docs.google.com/document/d/183eFH313s5Mx8-69bA27m2qRzdPwdXXB6lHKmtYAbYM/edit?tab=t.0).
 
 1. Pilih metode di Ringkasan. Klik warna atau baris legenda untuk menyorot kelompok, lalu klik lagi untuk menampilkan semua. Nomor klaster mengikuti keluaran metode yang aktif.
 2. Pilih provinsi dari peta atau daftar. Bandingkan sembilan nilai dengan rerata klasternya. Gunakan tombol + dan − untuk wilayah kecil. Tampilan PCA memperlihatkan kedekatan profil, sedangkan peta memperlihatkan kedekatan geografis.
@@ -16,6 +16,15 @@ Buka [halaman pengantar](https://bijanaditri-dotcom.github.io/indonesia-sdg-clus
 4. Pada peringkat, pilih indikator dan urutan. Unduhan CSV mengikuti cakupan provinsi dan urutan yang tampil. CSV memuat sembilan indikator, nomor klaster ketiga metode, dan dua skor PCA.
 5. Di Analisis, buka tabel profil dan uji beda. Uji Dunn mengikuti pilihan indikator. Evaluasi metode dan pengujian selalu memakai semua 38 provinsi karena model dihitung sekali pada data lengkap.
 6. [About](https://bijanaditri-dotcom.github.io/indonesia-sdg-clustering/#about) memuat judul penelitian, anggota kelompok, dan dosen pengampu. Identitas tim dan pilihan visual eksplorasi mengacu pada [dashboard Kelompok 1 Kelas C](https://datamining-kelompok1-c.netlify.app/#sec-eksplorasi).
+
+### Membaca grafik tambahan
+
+- **Pola wilayah** membandingkan proporsi anggota klaster di enam gugus kepulauan. Pilih peta mini untuk mewarnai peta besar menurut indikator. Posisi lingkaran pada peta titik mengikuti pusat geometris wilayah dan ukurannya mengikuti nilai indikator.
+- **[Statistik deskriptif](https://bijanaditri-dotcom.github.io/indonesia-sdg-clustering/#statistik)** memuat sembilan indikator. Histogram menggunakan tujuh interval sama lebar. Violin memakai estimasi kepadatan Gaussian dengan lebar pita 1,06 × SD seluruh provinsi × n klaster pangkat −0,2. Untuk kelompok berisi dua atau tiga provinsi, periksa titik individual sebelum menafsirkan bentuk kurva.
+- **Hubungan indikator** menampilkan korelasi Pearson dan regresi linear sederhana. Hubungan antarprovinsi tidak membuktikan sebab akibat.
+- **Komponen utama** menampilkan scree plot, biplot dan lingkaran korelasi. Kontribusi per komponen adalah kuadrat koefisien rotasi dikali 100%. Kontribusi gabungan dibobot dengan nilai eigen. Koordinat lingkaran korelasi diperoleh dari koefisien rotasi dikali akar nilai eigen.
+- **Perbandingan metode** mencakup evaluasi k = 2–6, aliran anggota, matriks kesesuaian, Silhouette per provinsi dan dendrogram. Silhouette memakai jarak Euclidean pada PC1 dan PC2. Skrip R menyimpan struktur dendrogram Ward.D2 di [ward.json](ward.json).
+- **Profil klaster** membandingkan skor Z lewat heatmap, rentang antarklaster, radar dan koordinat paralel. Skor Z dihitung dengan mengurangi nilai indikator dengan rerata 38 provinsi lalu membaginya dengan simpangan baku sampel. Tabel data lengkap dapat diurutkan lewat judul kolom.
 
 ## Temuan penelitian
 

@@ -580,5 +580,6 @@ output <- list(
   hopkins_recomputed = hasil_hopkins$hopkins_stat,
   tests = hasil_uji_beda, dunn = hasil_dunn
 )
+jsonlite::write_json(ward_model[c("merge","height","order")], "ward.json", digits = NA)
 jsonlite::write_json(output, "public/results.json", digits = NA, auto_unbox = TRUE, pretty = TRUE)
 message("OK: 38 provinces, 15 models, 162 comparisons")

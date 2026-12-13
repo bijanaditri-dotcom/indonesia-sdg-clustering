@@ -1,3 +1,27 @@
+import {
+  methods,
+  keys,
+  indicators,
+  groups,
+  palette,
+  color,
+  fmt,
+  value,
+  title,
+  join,
+  mean,
+  abbreviations,
+  Picker,
+  GridTable,
+} from "./shared";
+import {
+  AnalysisCharts,
+  ClusterBounds,
+  ExploreCharts,
+  Geography,
+  FullTable,
+  z,
+} from "./charts";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { geoPath, geoIdentity } from "d3-geo";
@@ -13,7 +37,6 @@ import {
   X,
   ArrowDownUp,
   Lightbulb,
-  ChevronDown,
   Menu,
   ChartPie,
   ArrowUpRight,
@@ -25,42 +48,8 @@ import "@fontsource-variable/darker-grotesque";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource/jetbrains-mono/latin-500.css";
 import "./style.css";
+import "./charts.css";
 
-const methods = ["K-Means", "K-Medoids", "Ward"];
-const keys = ["PCA_KMeans", "PCA_KMedoids", "PCA_Ward"];
-const indicators = {
-  tpak_agt24: ["Partisipasi angkatan kerja", "%", 8, "Agustus"],
-  tpt_agt24: ["Pengangguran terbuka", "%", 8, "Agustus"],
-  informal_24: ["Lapangan kerja informal", "%", 8],
-  p0_sep24: ["Penduduk miskin", "%", 1, "September"],
-  gk_sep24: ["Garis kemiskinan", "Rp", 1, "September"],
-  hls_24: ["Harapan lama sekolah", "tahun", 4],
-  rls_24: ["Rata-rata lama sekolah", "tahun", 4],
-  ipg_24: ["Indeks pembangunan gender", "", 5],
-  idg_24: ["Indeks pemberdayaan gender", "", 5],
-};
-const groups = [1, 2, 3, 4];
-const palette = ["#ff795e", "#b4a1f6", "#60cbb1", "#ffce4c"];
-const color = (m, c) => palette[(m ? [1, 4, 2, 3][c - 1] : c) - 1];
-const fmt = (n, d = 2) =>
-  n.toLocaleString("id-ID", {
-    minimumFractionDigits: d,
-    maximumFractionDigits: d,
-  });
-function value(n, key) {
-  const unit = indicators[key][1];
-  if (unit === "Rp") return "Rp" + fmt(n, 0);
-  return fmt(n) + (unit === "tahun" ? " tahun" : unit);
-}
-const title = (name) =>
-  name
-    .toLowerCase()
-    .replace(/\b\w/g, (c) => c.toUpperCase())
-    .replace(/^Dki /, "DKI ")
-    .replace(/^Di /, "DI ");
-const join = (array) => array.map((r) => title(r.Provinsi)).join(", ");
-const mean = (rows, key) =>
-  rows.reduce((sum, r) => sum + r[key], 0) / rows.length;
 const sections = ["Ringkasan", "Eksplorasi", "Analisis", "Metodologi"];
 const anchor = (name) => name.toLowerCase();
 const root = createRoot(document.getElementById("root"));
@@ -89,7 +78,7 @@ async function load() {
     );
     const row = data.rows.find((r) => r.Provinsi === name);
     if (!row) throw Error(name);
-    return { row, d: path(feature) };
+    return { row, d: path(feature), center: path.centroid(feature) };
   });
   if (new Set(shapes.map((s) => s.row)).size !== 38 || shapes.length !== 38)
     throw Error("Peta");
@@ -98,7 +87,9 @@ async function load() {
 
 function Site({ data, shapes }) {
   const [route, setRoute] = useState(location.hash);
-  const dashboard = sections.some((name) => route === "#" + anchor(name));
+  const dashboard =
+    route === "#statistik" ||
+    sections.some((name) => route === "#" + anchor(name));
   useEffect(() => {
     const navigate = () => setRoute(location.hash);
     window.addEventListener("hashchange", navigate);
@@ -140,18 +131,6 @@ load().catch(() =>
     </main>,
   ),
 );
-
-const abbreviations = {
-  p0_sep24: "P0",
-  gk_sep24: "GK",
-  hls_24: "HLS",
-  rls_24: "RLS",
-  tpak_agt24: "TPAK",
-  ipg_24: "IPG",
-  idg_24: "IDG",
-  tpt_agt24: "TPT",
-  informal_24: "INF",
-};
 
 function Boxplot({ data, field, selected, onSelect }) {
   const values = data.rows.map((row) => row[field]).sort((a, b) => a - b);
@@ -197,6 +176,61 @@ function Boxplot({ data, field, selected, onSelect }) {
         Median <b>{value(median, field)}</b> · {outliers.length} pencilan
       </span>
     </button>
+  );
+}
+
+function DescriptiveStats({ data }) {
+  const rows = data.descriptive.map((stat) => {
+    const key = stat.Variabel;
+    const [label, unit] = indicators[key];
+    const position =
+      (100 * (stat.Median - stat.Minimum)) / (stat.Maksimum - stat.Minimum);
+    return [
+      <span className="indicator-name">
+        <b>{abbreviations[key]}</b> {label}
+      </span>,
+      value(stat.Mean, key),
+      value(stat.Median, key),
+      unit === "Rp" ? value(stat.SD, key) : fmt(stat.SD, 3),
+      value(stat.Minimum, key),
+      value(stat.Maksimum, key),
+      fmt((100 * stat.SD) / stat.Mean, 1) + "%",
+      (stat.Skewness > 0 ? "+" : "") + fmt(stat.Skewness, 3),
+      <span className="median-track" aria-hidden="true">
+        <i style={{ left: position + "%" }} />
+      </span>,
+    ];
+  });
+  return (
+    <article id="statistik" className="panel paper descriptive">
+      <h3>
+        Statistik deskriptif {rows.length} indikator (N = {data.rows.length})
+      </h3>
+      <p>
+        Setiap provinsi berbobot sama. SD menunjukkan simpangan baku sampel dan
+        CV menunjukkan simpangan baku relatif terhadap rata-rata. Garis hitam
+        menandai posisi median antara nilai minimum dan maksimum.
+      </p>
+      <GridTable
+        headers={[
+          "Indikator",
+          "Mean",
+          "Median",
+          "SD",
+          "Min",
+          "Maks",
+          "CV",
+          "Skewness",
+          "Rentang & median",
+        ]}
+        rows={rows}
+      />
+      <p>
+        Persentase penduduk miskin memiliki variasi relatif terbesar (CV 59,7%).
+        Skewness positif menunjukkan ekor distribusi yang lebih panjang ke arah
+        nilai tinggi, sedangkan nilai negatif menunjukkan arah sebaliknya.
+      </p>
+    </article>
   );
 }
 
@@ -387,10 +421,16 @@ function About({ data }) {
               <a href="#ringkasan">
                 Open Dashboard <ArrowRight size={20} />
               </a>
-              <button disabled aria-describedby="report-status">
+              <a
+                className="report-link"
+                href="https://docs.google.com/document/d/183eFH313s5Mx8-69bA27m2qRzdPwdXXB6lHKmtYAbYM/edit?tab=t.0"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-describedby="report-status"
+              >
                 <FileText size={18} /> Open Report
-              </button>
-              <small id="report-status">Segera tersedia</small>
+              </a>
+              <small id="report-status">Draf · Google Docs</small>
             </div>
           </div>
         </div>
@@ -438,41 +478,6 @@ function About({ data }) {
   );
 }
 
-function Picker({ label, children, ...props }) {
-  return (
-    <label className="picker">
-      <span>{label}</span>
-      <select aria-label={label} {...props}>
-        {children}
-      </select>
-      <ChevronDown size={17} />
-    </label>
-  );
-}
-function GridTable({ headers, rows }) {
-  return (
-    <div className="scroll" tabIndex={0}>
-      <table>
-        <thead>
-          <tr>
-            {headers.map((h) => (
-              <th key={h}>{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => (
-            <tr key={i}>
-              {row.map((v, j) => (
-                <td key={j}>{v}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
 function MapPanel({ data, shapes, m, filter, open }) {
   const [scatter, setScatter] = useState(false);
   const [tip, setTip] = useState(null);
@@ -568,6 +573,7 @@ function MapPanel({ data, shapes, m, filter, open }) {
             <text x="110" y="19">
               PC2 (20,58%)
             </text>
+            <ClusterBounds {...{ data, m, filter }} />
             {data.rows.map((r) => (
               <circle
                 key={r.Provinsi}
@@ -651,7 +657,7 @@ function MapPanel({ data, shapes, m, filter, open }) {
         </Picker>
         <span>
           {scatter
-            ? "Pilih titik untuk melihat profil"
+            ? "Tanda × menunjukkan pusat klaster"
             : "Klik provinsi untuk melihat profil"}
         </span>
       </div>
@@ -708,7 +714,7 @@ function Composition({ rows, m, filter, choose }) {
     </article>
   );
 }
-function Analysis({ data, m, indicator }) {
+function Analysis({ data, m, indicator, open }) {
   const method = "PCA + " + methods[m];
   const filtered = (list) => list.filter((d) => d.Metode === method);
   return (
@@ -720,7 +726,9 @@ function Analysis({ data, m, indicator }) {
           <p>
             Dua komponen utama merangkum <b>70,38%</b> variasi sembilan
             indikator. PC1 paling kuat terkait rata-rata lama sekolah, sedangkan
-            PC2 dengan garis kemiskinan.
+            PC2 dengan garis kemiskinan. Hanya PC1 dan PC2 memiliki nilai eigen
+            di atas 1 ({fmt(data.eigen[0].eigenvalue, 3)} dan{" "}
+            {fmt(data.eigen[1].eigenvalue, 3)}).
           </p>
           {data.eigen.map((e, i) => (
             <div className="eigen" key={i}>
@@ -733,7 +741,9 @@ function Analysis({ data, m, indicator }) {
                   }}
                 />
               </span>
-              {fmt(e["variance.percent"])}%
+              <span title={"Nilai eigen " + fmt(e.eigenvalue, 3)}>
+                {fmt(e["variance.percent"])}%
+              </span>
             </div>
           ))}
         </article>
@@ -760,6 +770,7 @@ function Analysis({ data, m, indicator }) {
           </p>
         </article>
       </div>
+      <AnalysisCharts {...{ data, m, open }} />
       <details>
         <summary>Rata-rata indikator per klaster · {methods[m]}</summary>
         <GridTable
@@ -779,7 +790,7 @@ function Analysis({ data, m, indicator }) {
         />
       </details>
       <details>
-        <summary>Koefisien PCA dan uji Kruskal–Wallis</summary>
+        <summary>Koefisien PCA dan uji Kruskal–Wallis · {methods[m]}</summary>
         <p>
           Setelah koreksi Benjamini–Hochberg, delapan indikator memiliki nilai p
           di bawah 0,05. Hanya harapan lama sekolah yang berada di atas ambang
@@ -787,19 +798,50 @@ function Analysis({ data, m, indicator }) {
           klaster.
         </p>
         <GridTable
-          headers={["Indikator", "PC1", "PC2", "p terkoreksi"]}
+          headers={["Indikator", "PC1", "PC2", "Bobot dominan"]}
           rows={data.loadings.map((l) => [
             indicators[l.variable][0],
             fmt(l.PC1, 3),
             fmt(l.PC2, 3),
-            fmt(
-              filtered(data.tests).find((t) => t.Variabel === l.variable)
-                .P_Adjusted,
-              4,
-            ),
+            Math.abs(l.PC1) > Math.abs(l.PC2) ? "PC1" : "PC2",
+          ])}
+        />
+
+        <p>
+          Median per klaster, nilai p Kruskal–Wallis dan pasangan Dunn dengan p
+          terkoreksi di bawah 0,05. Koreksi Benjamini–Hochberg (BH) diterapkan
+          pada uji global dan secara terpisah pada pasangan tiap indikator.
+        </p>
+        <GridTable
+          headers={[
+            "Indikator",
+            ...groups.map((c) => "Median C" + c),
+            "p",
+            "p (BH)",
+            "Keputusan",
+            "Pasangan Dunn (BH)",
+          ]}
+          rows={filtered(data.tests).map((t) => [
+            abbreviations[t.Variabel],
+            ...groups.map((c) => value(t["Median_C" + c], t.Variabel)),
+            fmt(t.P_Value, 4),
+            fmt(t.P_Adjusted, 4),
+            t.Keputusan,
+            filtered(data.dunn)
+              .filter((d) => d.Variabel === t.Variabel && d["P.adj"] < 0.05)
+              .map(
+                (d) =>
+                  "C" +
+                  d.Comparison.replace(" - ", "–C") +
+                  " (" +
+                  fmt(d["P.adj"], 3) +
+                  ")",
+              )
+              .join(", ") || "—",
           ])}
         />
       </details>
+      <FullTable {...{ data, m, open }} />
       <details>
         <summary>Uji lanjut Dunn · {indicators[indicator][0]}</summary>
         <p>
@@ -969,11 +1011,13 @@ function App({ data, shapes }) {
               )}
             </div>
           </aside>
+          <Geography {...{ data, shapes, m, open }} />
         </section>
         <section id="eksplorasi">
           <h2>Eksplorasi indikator</h2>
           <Exploration data={data} open={open} />
-          <h3>Peringkat provinsi</h3>
+          <DescriptiveStats data={data} />
+          <h3>Distribusi dan peringkat provinsi</h3>
           <p className="context">
             Papua Tengah dan Papua Pegunungan memiliki rata-rata partisipasi
             kerja 80,67%. Di kedua provinsi ini, rata-rata proporsi pekerjaan
@@ -1010,6 +1054,11 @@ function App({ data, shapes }) {
               {reverse ? "Terendah" : "Tertinggi"}
             </button>
           </div>
+          <p className="context">
+            Grafik membandingkan 38 provinsi. Pilihan klaster dan urutan berlaku
+            untuk peringkat di bawah grafik.
+          </p>
+          <ExploreCharts {...{ data, m, open, indicator }} />
           <article className="panel paper">
             <h3>
               {indicators[indicator][0]} · {indicators[indicator][3]} 2024
@@ -1049,7 +1098,7 @@ function App({ data, shapes }) {
             </div>
           </article>
         </section>
-        <Analysis {...{ data, m, indicator }} />
+        <Analysis {...{ data, m, indicator, open }} />
         <section id="metodologi">
           <h2>Metodologi</h2>
           <p>
@@ -1110,13 +1159,26 @@ function App({ data, shapes }) {
             </button>
             <h2>{title(selected.Provinsi)}</h2>
             <p>
-              {methods[m]} · Klaster {selected[keys[m]]} · 2024
+              {methods
+                .map((name, i) => name + " C" + selected[keys[i]])
+                .join(" · ")}
             </p>
             <GridTable
-              headers={["Indikator", "Provinsi", "Rerata klaster"]}
+              headers={[
+                "Indikator",
+                "Provinsi",
+                "Z",
+                "Median 38 provinsi",
+                "Rerata C" + selected[keys[m]] + " · " + methods[m],
+              ]}
               rows={Object.entries(indicators).map(([key, [label]]) => [
                 label,
                 value(selected[key], key),
+                fmt(z(data, selected, key)),
+                value(
+                  data.descriptive.find((d) => d.Variabel === key).Median,
+                  key,
+                ),
                 value(
                   mean(
                     data.rows.filter((r) => r[keys[m]] === selected[keys[m]]),
@@ -1127,6 +1189,12 @@ function App({ data, shapes }) {
               ])}
             />
             <p>
+              Pencilan IQR ·{" "}
+              {data.outliers
+                .filter((d) => d.Provinsi === selected.Provinsi)
+                .map((d) => abbreviations[d.Variabel])
+                .join(", ") || "Tidak ada"}
+              <br />
               PC1 {fmt(selected.PC1)} · PC2 {fmt(selected.PC2)}
             </p>
           </article>
