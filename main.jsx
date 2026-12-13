@@ -426,11 +426,9 @@ function About({ data }) {
                 href="https://docs.google.com/document/d/183eFH313s5Mx8-69bA27m2qRzdPwdXXB6lHKmtYAbYM/edit?tab=t.0"
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-describedby="report-status"
               >
                 <FileText size={18} /> Open Report
               </a>
-              <small id="report-status">Draf · Google Docs</small>
             </div>
           </div>
         </div>

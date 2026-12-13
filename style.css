@@ -1232,11 +1232,6 @@ dialog[open] {
 .cover-actions .report-link:hover {
   background: #e6dfff;
 }
-.cover-actions small {
-  grid-column: 2;
-  color: #55544f;
-  font-size: 12px;
-}
 .stats {
   margin: 0;
   display: grid;
