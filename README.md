@@ -8,6 +8,8 @@ Provinsi mana yang mirip dalam hal partisipasi kerja, kemiskinan, pendidikan, da
 
 ## Cara membaca dashboard
 
+Buka [halaman pengantar](https://bijanaditri-dotcom.github.io/indonesia-sdg-clustering/) untuk melihat ringkasan penelitian dan identitas tim. Pilih **Open Dashboard** untuk masuk ke peta. **Open Report** akan aktif setelah laporan tersedia.
+
 1. Pilih metode di Ringkasan. Klik warna atau baris legenda untuk menyorot kelompok, lalu klik lagi untuk menampilkan semua. Nomor klaster mengikuti keluaran metode yang aktif.
 2. Pilih provinsi dari peta atau daftar. Bandingkan sembilan nilai dengan rerata klasternya. Gunakan tombol + dan − untuk wilayah kecil. Tampilan PCA memperlihatkan kedekatan profil, sedangkan peta memperlihatkan kedekatan geografis.
 3. Di [Eksplorasi](https://bijanaditri-dotcom.github.io/indonesia-sdg-clustering/#eksplorasi), pilih boxplot untuk melihat pencilan dan membuka profil provinsinya. Garis di dalam kotak menandai median. Ujung garis luar menunjukkan nilai terjauh yang masih dalam batas 1,5 × IQR. Grafik MSA dan matriks Pearson menggunakan 38 provinsi, sama seperti boxplot. Pilih sel matriks untuk melihat nama lengkap kedua indikator, koefisien, dan arah hubungan.

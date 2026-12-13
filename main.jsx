@@ -17,6 +17,9 @@ import {
   Menu,
   ChartPie,
   ArrowUpRight,
+  ArrowDown,
+  ArrowRight,
+  FileText,
 } from "lucide-react";
 import "@fontsource-variable/darker-grotesque";
 import "@fontsource-variable/plus-jakarta-sans";
@@ -58,7 +61,7 @@ const title = (name) =>
 const join = (array) => array.map((r) => title(r.Provinsi)).join(", ");
 const mean = (rows, key) =>
   rows.reduce((sum, r) => sum + r[key], 0) / rows.length;
-const sections = ["Ringkasan", "Eksplorasi", "Analisis", "Metodologi", "About"];
+const sections = ["Ringkasan", "Eksplorasi", "Analisis", "Metodologi"];
 const anchor = (name) => name.toLowerCase();
 const root = createRoot(document.getElementById("root"));
 async function load() {
@@ -90,11 +93,43 @@ async function load() {
   });
   if (new Set(shapes.map((s) => s.row)).size !== 38 || shapes.length !== 38)
     throw Error("Peta");
-  root.render(<App data={data} shapes={shapes} />);
-  requestAnimationFrame(() =>
-    document
-      .getElementById(location.hash.slice(1))
-      ?.scrollIntoView({ behavior: "instant" }),
+  root.render(<Site data={data} shapes={shapes} />);
+}
+
+function Site({ data, shapes }) {
+  const [route, setRoute] = useState(location.hash);
+  const dashboard = sections.some((name) => route === "#" + anchor(name));
+  useEffect(() => {
+    const navigate = () => setRoute(location.hash);
+    window.addEventListener("hashchange", navigate);
+    return () => window.removeEventListener("hashchange", navigate);
+  }, []);
+  useEffect(() => {
+    document.title = dashboard
+      ? "NusaCluster | Dashboard 2024"
+      : "NusaCluster | Profil 38 provinsi Indonesia 2024";
+    const target = document.getElementById(location.hash.slice(1));
+    if (target) target.scrollIntoView({ behavior: "instant" });
+    else window.scrollTo({ top: 0, behavior: "instant" });
+  }, [dashboard]);
+  return dashboard ? (
+    <App data={data} shapes={shapes} />
+  ) : (
+    <About data={data} />
+  );
+}
+
+function Brand() {
+  return (
+    <a className="brand" href="#about" aria-label="NusaCluster, beranda">
+      <span className="logo">
+        <i />
+        <i />
+        <i />
+        <i />
+      </span>
+      NusaCluster
+    </a>
   );
 }
 load().catch(() =>
@@ -290,7 +325,18 @@ function Exploration({ data, open }) {
   );
 }
 
-function About() {
+function About({ data }) {
+  const model = data.metrics.find(
+    (row) => row.Metode === "PCA + K-Means" && row.k === 4,
+  );
+  const stats = [
+    ["Provinsi", data.rows.length],
+    ["Indikator BPS", data.descriptive.length],
+    ["Varians 2 PC", fmt(data.eigen[1]["cumulative.variance.percent"]) + "%"],
+    ["Klaster terpilih", "k = " + model.k],
+    ["Silhouette", fmt(model.Silhouette, 4)],
+    ["Hopkins", fmt(data.hopkins, 3)],
+  ];
   const members = [
     "Afqi Shari'Ati Zia",
     "Farah Amalia Diena",
@@ -301,29 +347,90 @@ function About() {
     "Bijan Ramadhan Aditri",
   ];
   return (
-    <section id="about">
-      <h2>About</h2>
-      <div className="panel team">
-        <div>
-          <h3>Kelompok 1 · Data Mining Kelas C</h3>
-          <p>
-            Klastering Profil Ketenagakerjaan dan Pembangunan Inklusif 38
-            Provinsi di Indonesia Tahun 2024 Menggunakan Pendekatan PCA-Based
-            Clustering (Integrasi SDG 8, SDG 1, SDG 4, dan SDG 5)
-          </p>
-          <b>Dosen pengampu</b>
-          <p>Sinta Septi Pangastuti, S.Si., M.Stat.</p>
+    <>
+      <header>
+        <div className="wrap nav">
+          <Brand />
+          <a className="team-link" href="#tim">
+            Tim peneliti <ArrowDown size={17} />
+          </a>
         </div>
-        <div>
-          <h3>Anggota kelompok</h3>
-          <ul>
-            {members.map((member) => (
-              <li key={member}>{member}</li>
+      </header>
+      <main id="about" className="cover">
+        <div className="cover-intro">
+          <div aria-hidden="true" className="motif motif-left">
+            <i />
+            <i />
+            <i />
+            <i />
+          </div>
+          <div aria-hidden="true" className="motif motif-right">
+            <i />
+            <i />
+            <i />
+            <i />
+          </div>
+          <div className="wrap">
+            <h1>
+              Klastering Profil Ketenagakerjaan dan Pembangunan Inklusif 38
+              Provinsi di Indonesia Tahun 2024 Menggunakan Pendekatan{" "}
+              <mark>PCA-Based Clustering</mark>
+            </h1>
+            <p>
+              Eksplorasi multivariat atas ketimpangan kemiskinan, modal manusia,
+              dinamika pasar tenaga kerja formal-informal, dan pemberdayaan
+              gender di seluruh 38 provinsi Indonesia menggunakan reduksi
+              dimensi Principal Component Analysis dan perbandingan algoritma
+              K-Means, K-Medoids (PAM), serta Hierarchical Ward.
+            </p>
+            <div className="cover-actions">
+              <a href="#ringkasan">
+                Open Dashboard <ArrowRight size={20} />
+              </a>
+              <button disabled aria-describedby="report-status">
+                <FileText size={18} /> Open Report
+              </button>
+              <small id="report-status">Segera tersedia</small>
+            </div>
+          </div>
+        </div>
+        <div className="wrap">
+          <dl className="stats">
+            {stats.map(([name, number]) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>{number}</dd>
+              </div>
             ))}
-          </ul>
+          </dl>
+          <p className="model-note">
+            Skor Silhouette menggunakan PCA + K-Means dengan empat klaster.
+          </p>
+          <section id="tim">
+            <h2>Tim peneliti</h2>
+            <div className="panel team">
+              <div>
+                <h3>Kelompok 1 · Data Mining Kelas C</h3>
+                <p>
+                  Fokus penelitian mencakup pekerjaan layak (SDG 8), kemiskinan
+                  (SDG 1), pendidikan (SDG 4), dan kesetaraan gender (SDG 5).
+                </p>
+                <b>Dosen pengampu</b>
+                <p>Sinta Septi Pangastuti, S.Si., M.Stat.</p>
+              </div>
+              <div>
+                <h3>Anggota kelompok</h3>
+                <ul>
+                  {members.map((member) => (
+                    <li key={member}>{member}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </section>
         </div>
-      </div>
-    </section>
+      </main>
+    </>
   );
 }
 
@@ -777,20 +884,9 @@ function App({ data, shapes }) {
     <>
       <header>
         <div className="wrap nav">
-          <a
-            className="brand"
-            href="#ringkasan"
-            aria-label="NusaCluster, beranda"
-          >
-            <span className="logo">
-              <i />
-              <i />
-              <i />
-              <i />
-            </span>
-            NusaCluster
-          </a>
+          <Brand />
           <nav className={menu ? "expanded" : ""}>
+            <a href="#about">About</a>
             {sections.map((name) => (
               <a
                 key={name}
@@ -992,7 +1088,6 @@ function App({ data, shapes }) {
             </a>
           </p>
         </section>
-        <About />
       </main>
       <dialog
         ref={dialog}
