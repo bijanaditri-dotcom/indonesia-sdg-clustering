@@ -10,8 +10,10 @@ Provinsi mana yang mirip dalam hal partisipasi kerja, kemiskinan, pendidikan, da
 
 1. Pilih metode di Ringkasan. Klik warna atau baris legenda untuk menyorot kelompok, lalu klik lagi untuk menampilkan semua. Nomor klaster mengikuti keluaran metode yang aktif.
 2. Pilih provinsi dari peta atau daftar. Bandingkan sembilan nilai dengan rerata klasternya. Gunakan tombol + dan − untuk wilayah kecil. Tampilan PCA memperlihatkan kedekatan profil, sedangkan peta memperlihatkan kedekatan geografis.
-3. Di Eksplorasi, pilih indikator dan urutan. Unduhan CSV mengikuti cakupan provinsi dan urutan yang tampil. CSV memuat sembilan indikator, nomor klaster ketiga metode, dan dua skor PCA.
-4. Di Analisis, buka tabel profil dan uji beda. Uji Dunn mengikuti pilihan indikator. Evaluasi metode dan pengujian selalu memakai semua 38 provinsi karena model dihitung sekali pada data lengkap.
+3. Di [Eksplorasi](https://bijanaditri-dotcom.github.io/indonesia-sdg-clustering/#eksplorasi), pilih boxplot untuk melihat pencilan dan membuka profil provinsinya. Garis di dalam kotak menandai median. Ujung garis luar menunjukkan nilai terjauh yang masih dalam batas 1,5 × IQR. Grafik MSA dan matriks Pearson menggunakan 38 provinsi, sama seperti boxplot. Pilih sel matriks untuk melihat nama lengkap kedua indikator, koefisien, dan arah hubungan.
+4. Pada peringkat, pilih indikator dan urutan. Unduhan CSV mengikuti cakupan provinsi dan urutan yang tampil. CSV memuat sembilan indikator, nomor klaster ketiga metode, dan dua skor PCA.
+5. Di Analisis, buka tabel profil dan uji beda. Uji Dunn mengikuti pilihan indikator. Evaluasi metode dan pengujian selalu memakai semua 38 provinsi karena model dihitung sekali pada data lengkap.
+6. [About](https://bijanaditri-dotcom.github.io/indonesia-sdg-clustering/#about) memuat judul penelitian, anggota kelompok, dan dosen pengampu. Identitas tim dan pilihan visual eksplorasi mengacu pada [dashboard Kelompok 1 Kelas C](https://datamining-kelompok1-c.netlify.app/#sec-eksplorasi).
 
 ## Temuan penelitian
 

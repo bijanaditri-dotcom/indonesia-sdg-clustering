@@ -58,7 +58,7 @@ const title = (name) =>
 const join = (array) => array.map((r) => title(r.Provinsi)).join(", ");
 const mean = (rows, key) =>
   rows.reduce((sum, r) => sum + r[key], 0) / rows.length;
-const sections = ["Ringkasan", "Eksplorasi", "Analisis", "Metodologi"];
+const sections = ["Ringkasan", "Eksplorasi", "Analisis", "Metodologi", "About"];
 const anchor = (name) => name.toLowerCase();
 const root = createRoot(document.getElementById("root"));
 async function load() {
@@ -91,6 +91,11 @@ async function load() {
   if (new Set(shapes.map((s) => s.row)).size !== 38 || shapes.length !== 38)
     throw Error("Peta");
   root.render(<App data={data} shapes={shapes} />);
+  requestAnimationFrame(() =>
+    document
+      .getElementById(location.hash.slice(1))
+      ?.scrollIntoView({ behavior: "instant" }),
+  );
 }
 load().catch(() =>
   root.render(
@@ -100,6 +105,227 @@ load().catch(() =>
     </main>,
   ),
 );
+
+const abbreviations = {
+  p0_sep24: "P0",
+  gk_sep24: "GK",
+  hls_24: "HLS",
+  rls_24: "RLS",
+  tpak_agt24: "TPAK",
+  ipg_24: "IPG",
+  idg_24: "IDG",
+  tpt_agt24: "TPT",
+  informal_24: "INF",
+};
+
+function Boxplot({ data, field, selected, onSelect }) {
+  const values = data.rows.map((row) => row[field]).sort((a, b) => a - b);
+  // Interpolasi kuantil mengikuti quantile(type = 7) di R.
+  function quantile(p) {
+    const index = (values.length - 1) * p;
+    const lower = Math.floor(index);
+    return (
+      values[lower] + (index - lower) * (values[lower + 1] - values[lower])
+    );
+  }
+  const [q1, median, q3] = [0.25, 0.5, 0.75].map(quantile);
+  const margin = 1.5 * (q3 - q1);
+  const inside = values.filter((x) => x >= q1 - margin && x <= q3 + margin);
+  const outliers = data.outliers.filter((o) => o.Variabel === field);
+  const position = (x) =>
+    ((x - values[0]) / (values.at(-1) - values[0])) * 94 + 3;
+  const segment = (a, b) => ({
+    left: position(a) + "%",
+    width: position(b) - position(a) + "%",
+  });
+  return (
+    <button className="boxplot" aria-pressed={selected} onClick={onSelect}>
+      <strong>{indicators[field][0]}</strong>
+      <span className="distribution" aria-hidden="true">
+        <i className="whisker" style={segment(inside[0], inside.at(-1))} />
+        <i className="quartiles" style={segment(q1, q3)} />
+        <i className="median" style={{ left: position(median) + "%" }} />
+        {outliers.map((o) => (
+          <i
+            key={o.Provinsi}
+            className="outlier"
+            style={{ left: position(o.Nilai) + "%" }}
+            title={title(o.Provinsi) + " · " + value(o.Nilai, field)}
+          />
+        ))}
+      </span>
+      <span className="limits">
+        <span>{value(values[0], field)}</span>
+        <span>{value(values.at(-1), field)}</span>
+      </span>
+      <span>
+        Median <b>{value(median, field)}</b> · {outliers.length} pencilan
+      </span>
+    </button>
+  );
+}
+
+function Exploration({ data, open }) {
+  const fields = data.descriptive.map((d) => d.Variabel);
+  const [field, setField] = useState("p0_sep24");
+  const [pair, setPair] = useState([0, 8]);
+  const [x, y] = pair;
+  const r = data.correlation[x][y];
+  const selectedOutliers = data.outliers.filter((o) => o.Variabel === field);
+  const name = (i) => indicators[fields[i]][0];
+  return (
+    <div className="diagnostics">
+      <article className="panel paper">
+        <h3>Sebaran sembilan indikator</h3>
+        <p>
+          Setiap boxplot memakai skala sendiri. Kotak menunjukkan 50% nilai
+          tengah, garis hitam menunjukkan median, dan titik merah menandai 16
+          pencilan dari 38 provinsi. Pilih indikator untuk melihat rinciannya.
+        </p>
+        <div className="boxes">
+          {fields.map((key) => (
+            <Boxplot
+              key={key}
+              data={data}
+              field={key}
+              selected={field === key}
+              onSelect={() => setField(key)}
+            />
+          ))}
+        </div>
+        <div className="outlier-info" aria-live="polite">
+          <b>
+            {indicators[field][0]} · {abbreviations[field]}
+          </b>
+          {selectedOutliers.length === 0
+            ? "Seluruh nilai berada dalam batas 1,5 × IQR."
+            : selectedOutliers.map((o) => (
+                <button
+                  key={o.Provinsi}
+                  onClick={() =>
+                    open(data.rows.find((row) => row.Provinsi === o.Provinsi))
+                  }
+                >
+                  {title(o.Provinsi)} · {value(o.Nilai, field)}{" "}
+                  <ArrowUpRight size={14} />
+                </button>
+              ))}
+        </div>
+      </article>
+      <div className="pair">
+        <article className="panel paper">
+          <h3>Kelayakan PCA</h3>
+          <p>
+            Nilai KMO keseluruhan <b>{fmt(data.kmo, 3)}</b>. Grafik menunjukkan
+            kecukupan tiap indikator (MSA) pada skala 0–1. Garis putus-putus
+            menunjukkan ambang 0,50.
+          </p>
+          {fields.map((key, i) => (
+            <div className="msa" key={key}>
+              <span>{abbreviations[key]}</span>
+              <span className="msa-track">
+                <i style={{ width: data.msa[i] * 100 + "%" }} />
+              </span>
+              <b>{fmt(data.msa[i], 3)}</b>
+            </div>
+          ))}
+          <p>
+            Semua indikator melewati ambang. Garis kemiskinan (GK) paling dekat
+            dengan batas, dengan MSA {fmt(data.msa[1], 3)}.
+          </p>
+        </article>
+        <article className="panel paper">
+          <h3>Korelasi Pearson</h3>
+          <p>Pilih sel untuk membaca hubungan dua indikator di 38 provinsi.</p>
+          <div className="matrix-scroll" tabIndex={0}>
+            <div className="matrix">
+              <span />
+              {fields.map((k) => (
+                <b key={k}>{abbreviations[k]}</b>
+              ))}
+              {data.correlation.map((row, i) => (
+                <React.Fragment key={i}>
+                  <b>{abbreviations[fields[i]]}</b>
+                  {row.map((v, j) => (
+                    <button
+                      key={j}
+                      aria-label={name(i) + " dan " + name(j) + " " + fmt(v, 3)}
+                      aria-pressed={x === i && y === j}
+                      onClick={() => setPair([i, j])}
+                      style={{
+                        backgroundColor:
+                          v < 0
+                            ? "rgba(255,121,94," + Math.abs(v) + ")"
+                            : "rgba(96,203,177," + v + ")",
+                      }}
+                    >
+                      {fmt(v, 2)}
+                    </button>
+                  ))}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+          <div className="scale">
+            <span>−1 · Negatif</span>
+            <span>0</span>
+            <span>+1 · Positif</span>
+          </div>
+          <p aria-live="polite">
+            <b>
+              {name(x)} · {name(y)} (r = {fmt(r, 3)})
+            </b>
+            <br />
+            {x === y
+              ? "Setiap indikator berkorelasi sempurna dengan dirinya sendiri."
+              : Math.abs(r) < 0.1
+                ? "Hubungan linear kedua indikator sangat lemah."
+                : r > 0
+                  ? "Provinsi dengan nilai lebih tinggi pada indikator pertama cenderung memiliki nilai lebih tinggi pada indikator kedua."
+                  : "Provinsi dengan nilai lebih tinggi pada indikator pertama cenderung memiliki nilai lebih rendah pada indikator kedua."}
+          </p>
+        </article>
+      </div>
+    </div>
+  );
+}
+
+function About() {
+  const members = [
+    "Afqi Shari'Ati Zia",
+    "Farah Amalia Diena",
+    "Syahid Fattahul Ihsan",
+    "Nazmi Nurul Afiyah",
+    "Gania Zarakova Vijkonavo",
+    "Algafuri Decembra Nawa",
+    "Bijan Ramadhan Aditri",
+  ];
+  return (
+    <section id="about">
+      <h2>About</h2>
+      <div className="panel team">
+        <div>
+          <h3>Kelompok 1 · Data Mining Kelas C</h3>
+          <p>
+            Klastering Profil Ketenagakerjaan dan Pembangunan Inklusif 38
+            Provinsi di Indonesia Tahun 2024 Menggunakan Pendekatan PCA-Based
+            Clustering (Integrasi SDG 8, SDG 1, SDG 4, dan SDG 5)
+          </p>
+          <b>Dosen pengampu</b>
+          <p>Sinta Septi Pangastuti, S.Si., M.Stat.</p>
+        </div>
+        <div>
+          <h3>Anggota kelompok</h3>
+          <ul>
+            {members.map((member) => (
+              <li key={member}>{member}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 function Picker({ label, children, ...props }) {
   return (
@@ -499,8 +725,11 @@ function App({ data, shapes }) {
   }
   useEffect(() => {
     const track = () => {
-      if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) {
-        setActive("Metodologi");
+      if (
+        window.scrollY + window.innerHeight >=
+        document.documentElement.scrollHeight - 2
+      ) {
+        setActive(sections.at(-1));
         return;
       }
       setActive(
@@ -644,11 +873,14 @@ function App({ data, shapes }) {
         </section>
         <section id="eksplorasi">
           <h2>Eksplorasi indikator</h2>
+          <Exploration data={data} open={open} />
+          <h3>Peringkat provinsi</h3>
           <p className="context">
-            Papua Tengah dan Papua Pegunungan memiliki rata-rata partisipasi kerja
-            80,67%. Di kedua provinsi ini, rata-rata proporsi pekerjaan informal
-            mencapai 91,39% dan persentase penduduk miskin mencapai 28,63%.
-            Tingginya partisipasi kerja perlu dibaca bersama kondisi pekerjaan.
+            Papua Tengah dan Papua Pegunungan memiliki rata-rata partisipasi
+            kerja 80,67%. Di kedua provinsi ini, rata-rata proporsi pekerjaan
+            informal mencapai 91,39% dan persentase penduduk miskin mencapai
+            28,63%. Tingginya partisipasi kerja perlu dibaca bersama kondisi
+            pekerjaan.
           </p>
           <div className="tools">
             <Picker
@@ -686,10 +918,10 @@ function App({ data, shapes }) {
             <p>
               Rata-rata sederhana {rows.length} provinsi sebesar{" "}
               <b>{value(mean(rows, indicator), indicator)}</b>. Nilai terendah
-              di {title(rows.at(reverse ? 0 : -1).Provinsi)}{" "}
-              ({value(rows.at(reverse ? 0 : -1)[indicator], indicator)}) dan
-              tertinggi di {title(rows.at(reverse ? -1 : 0).Provinsi)}{" "}
-              ({value(rows.at(reverse ? -1 : 0)[indicator], indicator)}).
+              di {title(rows.at(reverse ? 0 : -1).Provinsi)} (
+              {value(rows.at(reverse ? 0 : -1)[indicator], indicator)}) dan
+              tertinggi di {title(rows.at(reverse ? -1 : 0).Provinsi)} (
+              {value(rows.at(reverse ? -1 : 0)[indicator], indicator)}).
             </p>
             <div className="ranking">
               {rows.map((r) => (
@@ -760,6 +992,7 @@ function App({ data, shapes }) {
             </a>
           </p>
         </section>
+        <About />
       </main>
       <dialog
         ref={dialog}
