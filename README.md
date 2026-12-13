@@ -8,7 +8,7 @@ Provinsi mana yang mirip dalam hal partisipasi kerja, kemiskinan, pendidikan, da
 
 ## Cara membaca dashboard
 
-Buka [halaman pengantar](https://bijanaditri-dotcom.github.io/indonesia-sdg-clustering/) untuk melihat ringkasan penelitian dan identitas tim. Pilih **Open Dashboard** untuk masuk ke peta. **Open Report** akan aktif setelah laporan tersedia.
+Buka [halaman pengantar](https://bijanaditri-dotcom.github.io/indonesia-sdg-clustering/) untuk melihat ringkasan penelitian dan identitas tim. Pilih **Open Dashboard** untuk masuk ke peta. Pilih **Open Report** untuk membaca [laporan lengkap](https://docs.google.com/document/d/183eFH313s5Mx8-69bA27m2qRzdPwdXXB6lHKmtYAbYM/edit?tab=t.0).
 
 1. Pilih metode di Ringkasan. Klik warna atau baris legenda untuk menyorot kelompok, lalu klik lagi untuk menampilkan semua. Nomor klaster mengikuti keluaran metode yang aktif.
 2. Pilih provinsi dari peta atau daftar. Bandingkan sembilan nilai dengan rerata klasternya. Gunakan tombol + dan − untuk wilayah kecil. Tampilan PCA memperlihatkan kedekatan profil, sedangkan peta memperlihatkan kedekatan geografis.

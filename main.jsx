@@ -387,10 +387,14 @@ function About({ data }) {
               <a href="#ringkasan">
                 Open Dashboard <ArrowRight size={20} />
               </a>
-              <button disabled aria-describedby="report-status">
+              <a
+                className="report-link"
+                href="https://docs.google.com/document/d/183eFH313s5Mx8-69bA27m2qRzdPwdXXB6lHKmtYAbYM/edit?tab=t.0"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 <FileText size={18} /> Open Report
-              </button>
-              <small id="report-status">Segera tersedia</small>
+              </a>
             </div>
           </div>
         </div>

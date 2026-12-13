@@ -1206,8 +1206,7 @@ dialog[open] {
   gap: 10px 18px;
   grid-template-columns: auto auto;
 }
-.cover-actions a,
-.cover-actions button {
+.cover-actions a {
   border: var(--line);
   border-radius: 7px;
   height: 54px;
@@ -1227,17 +1226,8 @@ dialog[open] {
   transform: translate(3px, 3px);
   box-shadow: 1px 1px;
 }
-.cover-actions button:disabled {
-  background: #efeee8;
-  color: #65645f;
-  border: 2px solid #878780;
-  cursor: not-allowed;
-  transform: none;
-}
-.cover-actions small {
-  grid-column: 2;
-  color: #55544f;
-  font-size: 12px;
+.cover-actions .report-link {
+  background: white;
 }
 .stats {
   margin: 0;
@@ -1391,8 +1381,7 @@ dialog[open] {
     width: 100%;
     grid-template-columns: 1.15fr 1fr;
   }
-  .cover-actions a,
-  .cover-actions button {
+  .cover-actions a {
     padding: 0 3px;
     gap: 5px;
     font-size: clamp(12px, 3.3vw, 15px);
