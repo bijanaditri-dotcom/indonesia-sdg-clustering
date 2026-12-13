@@ -1,0 +1,806 @@
+import React, { useEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { geoPath, geoIdentity } from "d3-geo";
+import { select } from "d3-selection";
+import { zoom, zoomIdentity } from "d3-zoom";
+import {
+  Download,
+  Map,
+  ChartScatter,
+  Plus,
+  Minus,
+  Maximize,
+  X,
+  ArrowDownUp,
+  Lightbulb,
+  ChevronDown,
+  Menu,
+  ChartPie,
+  ArrowUpRight,
+} from "lucide-react";
+import "@fontsource-variable/darker-grotesque";
+import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource/jetbrains-mono/latin-500.css";
+import "./style.css";
+
+const methods = ["K-Means", "K-Medoids", "Ward"];
+const keys = ["PCA_KMeans", "PCA_KMedoids", "PCA_Ward"];
+const indicators = {
+  tpak_agt24: ["Partisipasi angkatan kerja", "%", 8, "Agustus"],
+  tpt_agt24: ["Pengangguran terbuka", "%", 8, "Agustus"],
+  informal_24: ["Lapangan kerja informal", "%", 8],
+  p0_sep24: ["Penduduk miskin", "%", 1, "September"],
+  gk_sep24: ["Garis kemiskinan", "Rp", 1, "September"],
+  hls_24: ["Harapan lama sekolah", "tahun", 4],
+  rls_24: ["Rata-rata lama sekolah", "tahun", 4],
+  ipg_24: ["Indeks pembangunan gender", "", 5],
+  idg_24: ["Indeks pemberdayaan gender", "", 5],
+};
+const groups = [1, 2, 3, 4];
+const palette = ["#ff795e", "#b4a1f6", "#60cbb1", "#ffce4c"];
+const color = (m, c) => palette[(m ? [1, 4, 2, 3][c - 1] : c) - 1];
+const fmt = (n, d = 2) =>
+  n.toLocaleString("id-ID", {
+    minimumFractionDigits: d,
+    maximumFractionDigits: d,
+  });
+function value(n, key) {
+  const unit = indicators[key][1];
+  if (unit === "Rp") return "Rp" + fmt(n, 0);
+  return fmt(n) + (unit === "tahun" ? " tahun" : unit);
+}
+const title = (name) =>
+  name
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+    .replace(/^Dki /, "DKI ")
+    .replace(/^Di /, "DI ");
+const join = (array) => array.map((r) => title(r.Provinsi)).join(", ");
+const mean = (rows, key) =>
+  rows.reduce((sum, r) => sum + r[key], 0) / rows.length;
+const sections = ["Ringkasan", "Eksplorasi", "Analisis", "Metodologi"];
+const anchor = (name) => name.toLowerCase();
+const root = createRoot(document.getElementById("root"));
+async function load() {
+  const [data, geo] = await Promise.all(
+    ["results.json", "indonesia.geojson"].map(async (file) => {
+      const response = await fetch(import.meta.env.BASE_URL + file);
+      if (!response.ok) throw Error(file);
+      return response.json();
+    }),
+  );
+  const projection = geoIdentity()
+    .reflectY(true)
+    .fitExtent(
+      [
+        [28, 16],
+        [872, 351],
+      ],
+      geo,
+    );
+  const path = geoPath(projection);
+  const shapes = geo.features.map((feature) => {
+    const name = feature.properties.PROVINSI.toUpperCase().replace(
+      "DAERAH ISTIMEWA",
+      "DI",
+    );
+    const row = data.rows.find((r) => r.Provinsi === name);
+    if (!row) throw Error(name);
+    return { row, d: path(feature) };
+  });
+  if (new Set(shapes.map((s) => s.row)).size !== 38 || shapes.length !== 38)
+    throw Error("Peta");
+  root.render(<App data={data} shapes={shapes} />);
+}
+load().catch(() =>
+  root.render(
+    <main>
+      Data gagal dimuat.{" "}
+      <button onClick={() => location.reload()}>Muat ulang</button>
+    </main>,
+  ),
+);
+
+function Picker({ label, children, ...props }) {
+  return (
+    <label className="picker">
+      <span>{label}</span>
+      <select aria-label={label} {...props}>
+        {children}
+      </select>
+      <ChevronDown size={17} />
+    </label>
+  );
+}
+function GridTable({ headers, rows }) {
+  return (
+    <div className="scroll" tabIndex={0}>
+      <table>
+        <thead>
+          <tr>
+            {headers.map((h) => (
+              <th key={h}>{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, i) => (
+            <tr key={i}>
+              {row.map((v, j) => (
+                <td key={j}>{v}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+function MapPanel({ data, shapes, m, filter, open }) {
+  const [scatter, setScatter] = useState(false);
+  const [tip, setTip] = useState(null);
+  const canvas = useRef(null);
+  const controller = useRef(null);
+  useEffect(() => {
+    if (scatter) return;
+    const svg = select(canvas.current);
+    const behavior = zoom()
+      .scaleExtent([1, 10])
+      .translateExtent([
+        [0, 0],
+        [900, 375],
+      ])
+      .on("zoom", (event) => {
+        svg.select("g").attr("transform", event.transform);
+        setTip(null);
+      });
+    svg.call(behavior).on("wheel.zoom", null).on("dblclick.zoom", null);
+    controller.current = (factor) =>
+      factor
+        ? svg.call(behavior.scaleBy, factor)
+        : svg.call(behavior.transform, zoomIdentity);
+    return () => svg.on(".zoom", null);
+  }, [scatter]);
+  const mark = (r) => {
+    const c = r[keys[m]];
+    return {
+      fill: color(m, c),
+      opacity: !filter || filter === c ? 1 : 0.18,
+      onClick: () => open(r),
+      onPointerMove: (e) => {
+        const bounds = e.currentTarget
+          .closest(".canvas")
+          .getBoundingClientRect();
+        setTip({
+          x: Math.max(92, Math.min(bounds.width - 92, e.clientX - bounds.left)),
+          y: Math.max(64, e.clientY - bounds.top),
+          r,
+        });
+      },
+      onPointerLeave: () => setTip(null),
+    };
+  };
+  return (
+    <article className="panel geography">
+      <div className="bar">
+        <h2>{scatter ? "Sebaran skor PCA" : "Peta persebaran"}</h2>
+        <div className="switch">
+          {[Map, ChartScatter].map((Icon, i) => (
+            <button
+              key={i}
+              aria-pressed={scatter === !!i}
+              onClick={() => {
+                setScatter(!!i);
+                setTip(null);
+              }}
+            >
+              <Icon size={17} />
+              {i ? "PCA" : "Peta"}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className={"canvas " + (scatter ? "plot" : "")}>
+        {scatter ? (
+          <svg viewBox="0 0 900 375" aria-label="Skor PC1 dan PC2 per provinsi">
+            {[-10, -8, -6, -4, -2, 0, 2, 4].map((x) => (
+              <g key={x}>
+                <path
+                  d={`M${570 + x * 49} 28v297`}
+                  stroke={x ? "#ddd" : "#777"}
+                />
+                <text x={570 + x * 49} y="344">
+                  {x}
+                </text>
+              </g>
+            ))}
+            {[-4, -2, 0, 2, 4].map((y) => (
+              <g key={y}>
+                <path
+                  d={`M55 ${176 - y * 34}h780`}
+                  stroke={y ? "#ddd" : "#777"}
+                />
+                <text x="32" y={181 - y * 34}>
+                  {y}
+                </text>
+              </g>
+            ))}
+            <text x="450" y="366">
+              PC1 (49,80%)
+            </text>
+            <text x="110" y="19">
+              PC2 (20,58%)
+            </text>
+            {data.rows.map((r) => (
+              <circle
+                key={r.Provinsi}
+                cx={570 + r.PC1 * 49}
+                cy={176 - r.PC2 * 34}
+                r="7"
+                {...mark(r)}
+              />
+            ))}
+          </svg>
+        ) : (
+          <>
+            <svg
+              ref={canvas}
+              viewBox="0 0 900 375"
+              aria-label="Peta klaster 38 provinsi Indonesia"
+            >
+              <g>
+                {shapes.map(({ row, d }) => (
+                  <path key={row.Provinsi} d={d} {...mark(row)} />
+                ))}
+              </g>
+            </svg>
+            <div className="zoom">
+              {[
+                [Plus, "Perbesar", 1.6],
+                [Minus, "Perkecil", 0.625],
+                [Maximize, "Atur ulang peta", 0],
+              ].map(([Icon, label, factor]) => (
+                <button
+                  key={label}
+                  aria-label={label}
+                  title={label}
+                  onClick={() => controller.current(factor)}
+                >
+                  <Icon size={17} />
+                </button>
+              ))}
+            </div>
+            <div className="north" aria-hidden="true">
+              N
+              <svg viewBox="0 0 24 28">
+                <path
+                  stroke="currentColor"
+                  fill="white"
+                  d="M12 1L2 26l10-6 10 6Z"
+                />
+                <path fill="currentColor" d="M12 1L2 26l10-6Z" />
+              </svg>
+            </div>
+          </>
+        )}
+        {tip && (
+          <div className="tooltip" style={{ left: tip.x, top: tip.y }}>
+            {title(tip.r.Provinsi)}
+            <br />
+            Klaster {tip.r[keys[m]]}
+            {scatter && (
+              <>
+                <br />
+                {fmt(tip.r.PC1)} · {fmt(tip.r.PC2)}
+              </>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="mapfoot">
+        <Picker
+          label="Pilih provinsi"
+          value=""
+          onChange={(e) => open(data.rows[+e.target.value])}
+        >
+          <option value="" disabled>
+            Pilih provinsi
+          </option>
+          {data.rows.map((r, i) => (
+            <option key={i} value={i}>
+              {title(r.Provinsi)}
+            </option>
+          ))}
+        </Picker>
+        <span>
+          {scatter
+            ? "Pilih titik untuk melihat profil"
+            : "Klik provinsi untuk melihat profil"}
+        </span>
+      </div>
+    </article>
+  );
+}
+
+function Composition({ rows, m, filter, choose }) {
+  const sets = groups.map((c) => rows.filter((r) => r[keys[m]] === c));
+  let offset = 0;
+  return (
+    <article className="panel composition">
+      <div className="bar">
+        <h2>Komposisi klaster</h2>
+        <ChartPie size={21} />
+      </div>
+      <div className="ring">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          {sets.map((set, i) => {
+            const a = offset;
+            offset += (set.length / 38) * 2 * Math.PI;
+            const point = (r, t) =>
+              [100 + r * Math.sin(t), 100 - r * Math.cos(t)].join(" ");
+            const d = `M${point(94, a)}A94 94 0 0 1 ${point(94, offset)}L${point(61, offset)}A61 61 0 0 0 ${point(61, a)}Z`;
+            return (
+              <path
+                key={i}
+                d={d}
+                fill={color(m, i + 1)}
+                onClick={() => choose(i + 1)}
+                opacity={!filter || filter === i + 1 ? 1 : 0.25}
+              />
+            );
+          })}
+        </svg>
+        <div>
+          <strong>{filter ? sets[filter - 1].length : 38}</strong>Provinsi
+        </div>
+      </div>
+      <div className="legend">
+        {sets.map((set, i) => (
+          <button
+            key={i}
+            aria-pressed={filter === i + 1}
+            onClick={() => choose(i + 1)}
+          >
+            <i style={{ background: color(m, i + 1) }} />
+            Klaster {i + 1}
+            <b>{set.length}</b>
+            <small>{fmt((set.length / 38) * 100, 1)}%</small>
+          </button>
+        ))}
+      </div>
+    </article>
+  );
+}
+function Analysis({ data, m, indicator }) {
+  const method = "PCA + " + methods[m];
+  const filtered = (list) => list.filter((d) => d.Metode === method);
+  return (
+    <section id="analisis">
+      <h2>Hasil analisis</h2>
+      <div className="pair">
+        <article className="panel paper">
+          <h3>Keragaman yang dijelaskan PCA</h3>
+          <p>
+            Dua komponen utama merangkum <b>70,38%</b> variasi sembilan
+            indikator. PC1 paling kuat terkait rata-rata lama sekolah, sedangkan
+            PC2 dengan garis kemiskinan.
+          </p>
+          {data.eigen.map((e, i) => (
+            <div className="eigen" key={i}>
+              PC{i + 1}
+              <span>
+                <i
+                  style={{
+                    width: e["variance.percent"] + "%",
+                    background: i < 2 ? "#ff795e" : "#bbb",
+                  }}
+                />
+              </span>
+              {fmt(e["variance.percent"])}%
+            </div>
+          ))}
+        </article>
+        <article className="panel paper">
+          <h3>Evaluasi {methods[m]}</h3>
+          <p>
+            Silhouette dan CHI yang lebih tinggi serta DBI yang lebih rendah
+            menunjukkan pemisahan lebih baik menurut masing-masing ukuran.
+          </p>
+          <GridTable
+            headers={["k", "Silhouette", "DBI", "CHI", "Ukuran"]}
+            rows={filtered(data.metrics).map((d) => [
+              d.k === 4 ? <b>4 ✓</b> : d.k,
+              fmt(d.Silhouette, 4),
+              fmt(d.DBI, 4),
+              fmt(d.CHI),
+              d.Ukuran_Cluster,
+            ])}
+          />
+          <p>
+            Dua klaster memberi Silhouette tertinggi tetapi sangat timpang.
+            Empat klaster dipilih untuk membedakan profil secara lebih rinci.
+            Kestabilannya belum diuji.
+          </p>
+        </article>
+      </div>
+      <details>
+        <summary>Rata-rata indikator per klaster · {methods[m]}</summary>
+        <GridTable
+          headers={["Indikator", ...groups.map((c) => "Klaster " + c)]}
+          rows={Object.entries(indicators).map(([key, [label]]) => [
+            label,
+            ...groups.map((c) =>
+              value(
+                mean(
+                  data.rows.filter((r) => r[keys[m]] === c),
+                  key,
+                ),
+                key,
+              ),
+            ),
+          ])}
+        />
+      </details>
+      <details>
+        <summary>Koefisien PCA dan uji Kruskal–Wallis</summary>
+        <p>
+          Setelah koreksi Benjamini–Hochberg, delapan indikator memiliki nilai p
+          di bawah 0,05. Hanya harapan lama sekolah yang berada di atas ambang
+          itu. Uji ini bersifat eksploratif karena indikator yang sama membentuk
+          klaster.
+        </p>
+        <GridTable
+          headers={["Indikator", "PC1", "PC2", "p terkoreksi"]}
+          rows={data.loadings.map((l) => [
+            indicators[l.variable][0],
+            fmt(l.PC1, 3),
+            fmt(l.PC2, 3),
+            fmt(
+              filtered(data.tests).find((t) => t.Variabel === l.variable)
+                .P_Adjusted,
+              4,
+            ),
+          ])}
+        />
+      </details>
+      <details>
+        <summary>Uji lanjut Dunn · {indicators[indicator][0]}</summary>
+        <p>
+          Pasangan klaster dengan p terkoreksi di bawah 0,05 menunjukkan
+          perbedaan peringkat pada indikator yang dipilih di Eksplorasi.
+        </p>
+        <GridTable
+          headers={["Klaster", "Z", "p terkoreksi"]}
+          rows={filtered(data.dunn)
+            .filter((d) => d.Variabel === indicator)
+            .map((d) => [d.Comparison, fmt(d.Z, 3), fmt(d["P.adj"], 5)])}
+        />
+      </details>
+    </section>
+  );
+}
+
+function App({ data, shapes }) {
+  const [m, setMethod] = useState(0);
+  const [filter, setFilter] = useState(0);
+  const [indicator, setIndicator] = useState("tpak_agt24");
+  const [reverse, setReverse] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [active, setActive] = useState("Ringkasan");
+  const [menu, setMenu] = useState(false);
+  const dialog = useRef(null);
+  const rows = data.rows
+    .filter((r) => !filter || r[keys[m]] === filter)
+    .sort((a, b) => (reverse ? 1 : -1) * (a[indicator] - b[indicator]));
+  const choose = (c) => setFilter(c === filter ? 0 : c);
+  function open(r) {
+    setSelected(r);
+    dialog.current.showModal();
+  }
+  useEffect(() => {
+    const track = () => {
+      if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) {
+        setActive("Metodologi");
+        return;
+      }
+      setActive(
+        sections
+          .filter(
+            (name) =>
+              document.getElementById(anchor(name)).getBoundingClientRect()
+                .top < 160,
+          )
+          .at(-1) || sections[0],
+      );
+    };
+    track();
+    window.addEventListener("scroll", track);
+    const observer = new IntersectionObserver((entries) =>
+      entries.forEach((e) => {
+        if (e.isIntersecting) {
+          e.target.classList.add("visible");
+          observer.unobserve(e.target);
+        }
+      }),
+    );
+    document.querySelectorAll("section").forEach((el) => observer.observe(el));
+    return () => {
+      window.removeEventListener("scroll", track);
+      observer.disconnect();
+    };
+  }, []);
+  function download() {
+    const fields = Object.keys(data.rows[0]).filter((k) => k !== "_row");
+    const csv = [
+      fields.join(","),
+      ...rows.map((r) => fields.map((k) => r[k]).join(",")),
+    ].join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download =
+      "nusacluster-2024" +
+      (filter ? "-" + methods[m] + "-" + filter : "") +
+      ".csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  return (
+    <>
+      <header>
+        <div className="wrap nav">
+          <a
+            className="brand"
+            href="#ringkasan"
+            aria-label="NusaCluster, beranda"
+          >
+            <span className="logo">
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+            NusaCluster
+          </a>
+          <nav className={menu ? "expanded" : ""}>
+            {sections.map((name) => (
+              <a
+                key={name}
+                aria-current={active === name ? "location" : undefined}
+                href={"#" + anchor(name)}
+                onClick={() => setMenu(false)}
+              >
+                {name}
+              </a>
+            ))}
+          </nav>
+          <button
+            className="download"
+            onClick={download}
+            aria-label="Unduh data CSV"
+          >
+            <Download size={17} />
+            <span>Unduh data</span>
+          </button>
+          <button
+            className="menu"
+            aria-label="Menu navigasi"
+            aria-expanded={menu}
+            onClick={() => setMenu(!menu)}
+          >
+            {menu ? <X /> : <Menu />}
+          </button>
+        </div>
+      </header>
+      <main className="wrap">
+        <section id="ringkasan">
+          <div className="intro">
+            <div>
+              <h1>
+                Profil provinsi Indonesia <em>2024</em>
+              </h1>
+              <p>
+                Pengelompokan 38 provinsi berdasarkan 9 indikator
+                ketenagakerjaan dan pembangunan inklusif.
+              </p>
+            </div>
+            <Picker
+              label="Metode klastering"
+              value={m}
+              onChange={(e) => {
+                setMethod(+e.target.value);
+                setFilter(0);
+              }}
+            >
+              {methods.map((name, i) => (
+                <option key={name} value={i}>
+                  PCA + {name}
+                </option>
+              ))}
+            </Picker>
+          </div>
+          <div className="overview">
+            <MapPanel {...{ data, shapes, m, filter, open }} />
+            <Composition rows={data.rows} {...{ m, filter, choose }} />
+          </div>
+          <aside aria-live="polite">
+            <Lightbulb />
+            <div>
+              <b>{filter ? "Klaster " + filter : "Temuan utama"}</b>
+              {filter ? (
+                <>
+                  {join(rows)}.{" "}
+                  <button onClick={() => setFilter(0)}>Tampilkan semua</button>
+                </>
+              ) : (
+                <>
+                  K-Means dan K-Medoids menghasilkan kelompok provinsi yang
+                  sama. Pada metode Ward, hanya{" "}
+                  <strong>Kalimantan Barat</strong> dan{" "}
+                  <strong>Kalimantan Selatan</strong> yang berpindah kelompok.
+                </>
+              )}
+            </div>
+          </aside>
+        </section>
+        <section id="eksplorasi">
+          <h2>Eksplorasi indikator</h2>
+          <p className="context">
+            Papua Tengah dan Papua Pegunungan memiliki rata-rata partisipasi kerja
+            80,67%. Di kedua provinsi ini, rata-rata proporsi pekerjaan informal
+            mencapai 91,39% dan persentase penduduk miskin mencapai 28,63%.
+            Tingginya partisipasi kerja perlu dibaca bersama kondisi pekerjaan.
+          </p>
+          <div className="tools">
+            <Picker
+              label="Indikator"
+              value={indicator}
+              onChange={(e) => setIndicator(e.target.value)}
+            >
+              {Object.entries(indicators).map(([key, [label]]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </Picker>
+            <Picker
+              label={"Klaster · " + methods[m]}
+              value={filter}
+              onChange={(e) => setFilter(+e.target.value)}
+            >
+              <option value="0">Semua klaster</option>
+              {groups.map((c) => (
+                <option key={c} value={c}>
+                  Klaster {c}
+                </option>
+              ))}
+            </Picker>
+            <button className="sort" onClick={() => setReverse(!reverse)}>
+              <ArrowDownUp size={17} />
+              {reverse ? "Terendah" : "Tertinggi"}
+            </button>
+          </div>
+          <article className="panel paper">
+            <h3>
+              {indicators[indicator][0]} · {indicators[indicator][3]} 2024
+            </h3>
+            <p>
+              Rata-rata sederhana {rows.length} provinsi sebesar{" "}
+              <b>{value(mean(rows, indicator), indicator)}</b>. Nilai terendah
+              di {title(rows.at(reverse ? 0 : -1).Provinsi)}{" "}
+              ({value(rows.at(reverse ? 0 : -1)[indicator], indicator)}) dan
+              tertinggi di {title(rows.at(reverse ? -1 : 0).Provinsi)}{" "}
+              ({value(rows.at(reverse ? -1 : 0)[indicator], indicator)}).
+            </p>
+            <div className="ranking">
+              {rows.map((r) => (
+                <button key={r.Provinsi} onClick={() => open(r)}>
+                  <span>{title(r.Provinsi)}</span>
+                  <span className="track">
+                    <i
+                      style={{
+                        background: color(m, r[keys[m]]),
+                        width:
+                          (r[indicator] /
+                            (indicator === "gk_sep24"
+                              ? 1100000
+                              : indicator.endsWith("ls_24")
+                                ? 16
+                                : 100)) *
+                            100 +
+                          "%",
+                      }}
+                    />
+                  </span>
+                  <b>{value(r[indicator], indicator)}</b>
+                  <ArrowUpRight size={15} />
+                </button>
+              ))}
+            </div>
+          </article>
+        </section>
+        <Analysis {...{ data, m, indicator }} />
+        <section id="metodologi">
+          <h2>Metodologi</h2>
+          <p>
+            Penelitian ini mencari provinsi dengan profil serupa agar perbedaan
+            akses pekerjaan, kesejahteraan, pendidikan, dan kesetaraan gender
+            lebih mudah ditelaah. Nomor klaster adalah label, tanpa urutan
+            kualitas.
+          </p>
+          <GridTable
+            headers={["Indikator", "Satuan", "Periode", "Tujuan"]}
+            rows={Object.values(indicators).map(([name, unit, sdg, month]) => [
+              name,
+              unit || "Indeks",
+              (month || "") + " 2024",
+              "SDG " + sdg,
+            ])}
+          />
+          <p>
+            Setiap provinsi memiliki bobot yang sama. Seluruh 342 nilai
+            tersedia. Sebanyak 16 nilai di luar batas IQR tetap disertakan.
+            Setiap indikator distandardisasi sebelum PCA. Dua komponen dengan
+            eigenvalue di atas satu dipakai untuk menghitung jarak Euclidean.
+          </p>
+          <p>
+            Warna mengikuti kelompok yang paling beririsan dengan K-Means. Nomor
+            pada legenda dan hasil uji mengikuti keluaran asli setiap metode.
+            Kelompok kecil beranggotakan dua dan tiga provinsi perlu ditafsirkan
+            dengan hati-hati.
+          </p>
+          <p>
+            Sumber data berasal dari sembilan tabel BPS 2024 yang digunakan
+            dalam penelitian.{" "}
+            <a href="https://github.com/denyherianto/indonesia-geojson-topojson-maps-with-38-provinces">
+              Sumber batas wilayah
+            </a>{" "}
+            ·{" "}
+            <a href="./results.json" download>
+              Unduh hasil R (JSON)
+            </a>
+          </p>
+        </section>
+      </main>
+      <dialog
+        ref={dialog}
+        onClick={(e) => {
+          if (e.target === dialog.current) dialog.current.close();
+        }}
+        aria-label="Profil provinsi"
+      >
+        {selected && (
+          <article>
+            <button
+              className="close"
+              aria-label="Tutup"
+              onClick={() => dialog.current.close()}
+            >
+              <X />
+            </button>
+            <h2>{title(selected.Provinsi)}</h2>
+            <p>
+              {methods[m]} · Klaster {selected[keys[m]]} · 2024
+            </p>
+            <GridTable
+              headers={["Indikator", "Provinsi", "Rerata klaster"]}
+              rows={Object.entries(indicators).map(([key, [label]]) => [
+                label,
+                value(selected[key], key),
+                value(
+                  mean(
+                    data.rows.filter((r) => r[keys[m]] === selected[keys[m]]),
+                    key,
+                  ),
+                  key,
+                ),
+              ])}
+            />
+            <p>
+              PC1 {fmt(selected.PC1)} · PC2 {fmt(selected.PC2)}
+            </p>
+          </article>
+        )}
+      </dialog>
+    </>
+  );
+}
