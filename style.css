@@ -160,7 +160,6 @@ nav a[aria-current]:after {
   transform: scaleX(1);
 }
 .download,
-.sort,
 .picker select {
   border: var(--line);
   border-radius: 7px;
@@ -173,8 +172,7 @@ nav a[aria-current]:after {
   background: var(--gold);
   box-shadow: 3px 3px var(--ink);
 }
-.download:hover,
-.sort:hover {
+.download:hover {
   transform: translate(-1px, -2px);
   box-shadow: 4px 5px var(--ink);
 }
@@ -495,9 +493,6 @@ section > h2 {
   margin-bottom: 20px;
   flex-wrap: wrap;
 }
-.sort {
-  margin-left: auto;
-}
 .paper,
 details,
 dialog article {
@@ -733,9 +728,6 @@ dialog[open] {
   dialog article {
     padding: 17px;
   }
-  .sort {
-    margin-left: 0;
-  }
 }
 @media (max-width: 560px) {
   body {
@@ -840,15 +832,11 @@ dialog[open] {
     gap: 9px;
     font-size: 13px;
   }
-  .tools .picker:first-child {
+  .tools .picker {
     width: 100%;
   }
   .tools {
     gap: 10px;
-  }
-  .sort {
-    font-size: 12px;
-    padding: 0 10px;
   }
   .ranking button {
     grid-template-columns: 1fr 1fr 15px;

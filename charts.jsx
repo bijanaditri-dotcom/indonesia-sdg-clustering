@@ -54,27 +54,14 @@ function Tabs({ items, pick, current }) {
 }
 function Gallery({ heading, views, m }) {
   const [i, set] = useState(0);
-  const [large, expand] = useState(false);
   return (
-    <article
-      className={"panel paper gallery" + (large ? " enlarged" : "")}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") expand(false);
-      }}
-    >
+    <article className="panel paper gallery">
       <div className="bar">
         <h3>
           {i === 2 && views["Hubungan indikator"]
             ? "Hubungan dua indikator"
             : heading}
         </h3>
-        <button
-          className="expand"
-          aria-pressed={large}
-          onClick={() => expand(!large)}
-        >
-          {large ? "Perkecil" : "Perbesar"}
-        </button>
       </div>
       <Tabs items={Object.keys(views)} pick={set} current={i} />
       {Object.values(views)[i]}
@@ -1112,7 +1099,7 @@ export function AnalysisCharts(props) {
           ),
         )}
       />
-      <details>
+      <details open>
         <summary>Karakteristik dan arah kebijakan · {methods[m]}</summary>
         <p>
           Rerata proporsi pekerja informal antarprovinsi mencapai 59,46%. Setiap
@@ -1331,7 +1318,7 @@ export function FullTable({ data, m, open }) {
         : a[field] - b[field]),
   );
   return (
-    <details>
+    <details open>
       <summary>Data lengkap 38 provinsi · {methods[m]}</summary>
       <p>
         Pilih judul kolom untuk mengurutkan data dan nama provinsi untuk membuka

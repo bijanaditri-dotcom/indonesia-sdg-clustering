@@ -27,7 +27,6 @@
   align-items: center;
 }
 .chart-tabs button,
-.expand,
 .mini-maps button {
   font-size: 14px;
   border: var(--line);
@@ -86,32 +85,6 @@
 g.datum:hover {
   stroke: none;
   text-decoration: underline;
-}
-.gallery.enlarged {
-  position: fixed;
-  inset: 2vh 2vw;
-  z-index: 200;
-  margin: 0;
-  overflow: auto;
-  box-shadow: 0 0 0 100vmax #191917aa;
-}
-body:has(.enlarged) {
-  overflow: hidden;
-}
-.enlarged .figure {
-  max-height: none;
-}
-.enlarged .figure svg,
-.enlarged .atlas-map {
-  max-width: 1320px;
-  min-width: 840px;
-}
-.enlarged .bar {
-  position: sticky;
-  top: 0;
-  background: white;
-  z-index: 1;
-  padding-top: 12px;
 }
 .gallery .picker,
 .gallery select {
@@ -180,8 +153,7 @@ dialog:has(.scroll) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .mini-maps button,
-  .chart-tabs button,
-  .expand {
+  .chart-tabs button {
     font-size: 12px;
     padding: 9px;
   }

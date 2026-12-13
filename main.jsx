@@ -35,7 +35,6 @@ import {
   Minus,
   Maximize,
   X,
-  ArrowDownUp,
   Lightbulb,
   Menu,
   ChartPie,
@@ -769,7 +768,7 @@ function Analysis({ data, m, indicator, open }) {
         </article>
       </div>
       <AnalysisCharts {...{ data, m, open }} />
-      <details>
+      <details open>
         <summary>Rata-rata indikator per klaster · {methods[m]}</summary>
         <GridTable
           headers={["Indikator", ...groups.map((c) => "Klaster " + c)]}
@@ -787,7 +786,7 @@ function Analysis({ data, m, indicator, open }) {
           ])}
         />
       </details>
-      <details>
+      <details open>
         <summary>Koefisien PCA dan uji Kruskal–Wallis · {methods[m]}</summary>
         <p>
           Setelah koreksi Benjamini–Hochberg, delapan indikator memiliki nilai p
@@ -840,7 +839,7 @@ function Analysis({ data, m, indicator, open }) {
         />
       </details>
       <FullTable {...{ data, m, open }} />
-      <details>
+      <details open>
         <summary>Uji lanjut Dunn · {indicators[indicator][0]}</summary>
         <p>
           Pasangan klaster dengan p terkoreksi di bawah 0,05 menunjukkan
@@ -1035,32 +1034,35 @@ function App({ data, shapes }) {
                 </option>
               ))}
             </Picker>
-            <Picker
-              label={"Klaster · " + methods[m]}
-              value={filter}
-              onChange={(e) => setFilter(+e.target.value)}
-            >
-              <option value="0">Semua klaster</option>
-              {groups.map((c) => (
-                <option key={c} value={c}>
-                  Klaster {c}
-                </option>
-              ))}
-            </Picker>
-            <button className="sort" onClick={() => setReverse(!reverse)}>
-              <ArrowDownUp size={17} />
-              {reverse ? "Terendah" : "Tertinggi"}
-            </button>
           </div>
-          <p className="context">
-            Grafik membandingkan 38 provinsi. Pilihan klaster dan urutan berlaku
-            untuk peringkat di bawah grafik.
-          </p>
           <ExploreCharts {...{ data, m, open, indicator }} />
           <article className="panel paper">
             <h3>
-              {indicators[indicator][0]} · {indicators[indicator][3]} 2024
+              Peringkat provinsi · {indicators[indicator][0]}{" "}
+              {indicators[indicator][3]} 2024
             </h3>
+            <div className="tools">
+              <Picker
+                label={"Klaster · " + methods[m]}
+                value={filter}
+                onChange={(e) => setFilter(+e.target.value)}
+              >
+                <option value="0">Semua klaster</option>
+                {groups.map((c) => (
+                  <option key={c} value={c}>
+                    Klaster {c}
+                  </option>
+                ))}
+              </Picker>
+              <Picker
+                label="Urutkan peringkat"
+                value={reverse ? "asc" : "desc"}
+                onChange={(e) => setReverse(e.target.value === "asc")}
+              >
+                <option value="desc">Tertinggi ke terendah</option>
+                <option value="asc">Terendah ke tertinggi</option>
+              </Picker>
+            </div>
             <p>
               Rata-rata sederhana {rows.length} provinsi sebesar{" "}
               <b>{value(mean(rows, indicator), indicator)}</b>. Nilai terendah
@@ -1069,7 +1071,7 @@ function App({ data, shapes }) {
               tertinggi di {title(rows.at(reverse ? -1 : 0).Provinsi)} (
               {value(rows.at(reverse ? -1 : 0)[indicator], indicator)}).
             </p>
-            <div className="ranking">
+            <div className="ranking" key={[indicator, m, filter, reverse].join("-")}>
               {rows.map((r) => (
                 <button key={r.Provinsi} onClick={() => open(r)}>
                   <span>{title(r.Provinsi)}</span>
