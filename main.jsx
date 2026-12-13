@@ -886,7 +886,6 @@ function App({ data, shapes }) {
         <div className="wrap nav">
           <Brand />
           <nav className={menu ? "expanded" : ""}>
-            <a href="#about">About</a>
             {sections.map((name) => (
               <a
                 key={name}
